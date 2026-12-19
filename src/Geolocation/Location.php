@@ -30,6 +30,7 @@ readonly class Location
         return $earthRadiusInKilometers * 2 * atan2(sqrt($haversine), sqrt(1 - $haversine));
     }
 
+    /** @return array{countryCode: string, city: ?string, latitude: ?float, longitude: ?float} */
     public function toArray(): array
     {
         return [
@@ -40,8 +41,9 @@ readonly class Location
         ];
     }
 
-    public static function fromArray(array $data): self
+    /** @param array{countryCode: string, city: ?string, latitude: ?float, longitude: ?float} $data */
+    public static function fromArray(array $data): Location
     {
-        return new self($data['countryCode'], $data['city'], $data['latitude'], $data['longitude']);
+        return new Location($data['countryCode'], $data['city'], $data['latitude'], $data['longitude']);
     }
 }

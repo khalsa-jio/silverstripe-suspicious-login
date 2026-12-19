@@ -72,7 +72,7 @@ class TorDriver implements IpReputationDriver
             return [];
         }
 
-        $nodes = array_flip(array_filter(preg_split('/\R/', trim((string) $response->getBody()))));
+        $nodes = array_flip(array_filter(preg_split('/\R/', trim((string) $response->getBody())) ?: []));
 
         $this->cache?->set($key, $nodes, static::config()->get('list_cache_ttl'));
 

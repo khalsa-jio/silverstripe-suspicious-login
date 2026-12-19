@@ -19,8 +19,14 @@ class PruneSuspiciousLoginAttemptsTask extends BuildTask
 
     protected function execute(InputInterface $input, PolyOutput $output): int
     {
-        $days = $input->getOption('days') ?: SuspiciousLogin::config()->get('prune_after_days');
-        $deleted = SuspiciousLoginAttempt::pruneOlderThanDays((int) $days);
+        $days = (int) ($input->getOption('days') ?: SuspiciousLogin::config()->get('prune_after_days'));
+        if ($days <= 0) {
+            $output->writeln('Pruning is disabled (prune_after_days is 0).');
+
+            return 0;
+        }
+
+        $deleted = SuspiciousLoginAttempt::pruneOlderThanDays($days);
 
         $output->writeln("Deleted {$deleted} login attempts older than {$days} days.");
 

@@ -17,3 +17,16 @@ jobs:
     with:
       simple_matrix: true
       js: false
+
+  lint:
+    name: Lint (parallel-lint, Rector)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      - run: vendor/bin/parallel-lint src tests --colors
+      - run: vendor/bin/rector process --dry-run --ansi

@@ -1,0 +1,13 @@
+includes:
+  - vendor/cambis/silverstan/bleedingEdge.neon
+parameters:
+  level: 7
+  paths:
+    - src
+  treatPhpDocTypesAsCertain: false
+  ignoreErrors:
+    -
+      # PHPStan rejects DataList<SuspiciousLoginAttempt> as not matching itself, because
+      # DataList's template is bound to DataObject. Same workaround as other Silverstripe projects.
+      identifier: missingType.generics
+      path: src/Model/SuspiciousLoginAttempt.php

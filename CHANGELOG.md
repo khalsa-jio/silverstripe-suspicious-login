@@ -11,3 +11,5 @@ Added on top of the Laravel package:
 - Login history tab on the member and a read-only "Login attempts" admin.
 - `NotifyAdminsAction` to email a security contact or group.
 - Optional queued sending with symbiote/silverstripe-queuedjobs.
+- Separate permission to change members' allowed login countries. Only administrators can change their own, so members can't lift their own restriction.
+- Stores less personal data: the typed email on failed logins is kept only as a keyed hash, coordinates are rounded to about 1 km, and attempts are deleted after 90 days by a daily queued job or the prune task.

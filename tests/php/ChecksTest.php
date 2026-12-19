@@ -166,7 +166,7 @@ class ChecksTest extends SuspiciousLoginTestCase
             SuspiciousLoginAttempt::create([
                 'Successful' => false,
                 'IPAddress' => '9.9.9.9',
-                'Identifier' => "{$name}@example.com",
+                'IdentifierHash' => $this->service()->hashIdentifier(strtoupper($name) . '@example.com'),
                 'Created' => '2026-06-01 11:30:00',
             ])->write();
         }

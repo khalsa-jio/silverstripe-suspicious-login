@@ -6,13 +6,17 @@ use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
 use KhalsaJio\SuspiciousLogin\SuspiciousLogin;
 use Psr\Log\LoggerInterface;
 use SilverStripe\Control\Controller;
+use SilverStripe\Control\Director;
 use SilverStripe\Control\Email\Email;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\ORM\FieldType\DBDatetime;
+use SilverStripe\ORM\FieldType\DBHTMLText;
+use SilverStripe\Security\Member;
 use SilverStripe\Security\RememberLoginHash;
 use SilverStripe\Security\Security;
 use SilverStripe\Security\SecurityToken;
+use SilverStripe\View\Requirements;
 use SilverStripe\SessionManager\Models\LoginSession;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -32,7 +36,13 @@ class ReportLoginController extends Controller
         'report',
     ];
 
-    public function report(HTTPRequest $request)
+    /**
+     * Stylesheet for the confirmation page. Point it at your own file, or set it to an empty string to
+     * style the page from your theme.
+     */
+    private static string $stylesheet = 'khalsa-jio/silverstripe-suspicious-login: client/css/report.css';
+
+    public function report(HTTPRequest $request): DBHTMLText
     {
         $attempt = $this->findAttempt((int) $request->param('ID'), (string) $request->param('Token'));
 
@@ -45,7 +55,7 @@ class ReportLoginController extends Controller
         }
 
         if (!SecurityToken::inst()->checkRequest($request)) {
-            return $this->httpError(400);
+            $this->httpError(400);
         }
 
         $this->handleReport($attempt);
@@ -104,7 +114,7 @@ class ReportLoginController extends Controller
         SuspiciousLogin::singleton()->extend('onSuspiciousLoginReported', $attempt);
     }
 
-    protected function sendPasswordReset($member): void
+    protected function sendPasswordReset(Member $member): void
     {
         $token = $member->generateAutologinTokenAndStoreHash();
 
@@ -123,15 +133,20 @@ class ReportLoginController extends Controller
         }
     }
 
-    protected function renderPage(string $state, ?SuspiciousLoginAttempt $attempt = null)
+    protected function renderPage(string $state, ?SuspiciousLoginAttempt $attempt = null): DBHTMLText
     {
+        $stylesheet = (string) $this->config()->get('stylesheet');
+        if ($stylesheet !== '') {
+            Requirements::css($stylesheet);
+        }
+
         return $this->customise([
             'Title' => _t(__CLASS__ . '.TITLE', 'Report a suspicious login'),
             'State' => $state,
             'Attempt' => $attempt,
-            'FormAction' => $this->getRequest()->getURL(true),
+            'FormAction' => Director::absoluteURL($this->getRequest()->getURL()),
             'SecurityID' => SecurityToken::inst()->getValue(),
             'SecurityTokenName' => SecurityToken::inst()->getName(),
-        ])->renderWith(self::class);
+        ])->renderWith(ReportLoginController::class);
     }
 }

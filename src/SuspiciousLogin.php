@@ -19,6 +19,7 @@ use SilverStripe\Control\Email\Email;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\NullHTTPRequest;
 use SilverStripe\Core\Config\Configurable;
+use SilverStripe\Core\Environment;
 use SilverStripe\Core\Extensible;
 use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\Core\Injector\Injector;
@@ -88,9 +89,10 @@ class SuspiciousLogin
     private static array $admin_notification_emails = [];
 
     /**
-     * Login attempts older than this many days are deleted by PruneSuspiciousLoginAttemptsTask.
+     * Login attempts older than this many days are deleted, daily by PruneSuspiciousLoginAttemptsJob when
+     * queuedjobs is installed, or by PruneSuspiciousLoginAttemptsTask from cron. 0 keeps them forever.
      */
-    private static int $prune_after_days = 365;
+    private static int $prune_after_days = 90;
 
     /**
      * Include a "this wasn't me" link in the email to the member.
@@ -158,12 +160,12 @@ class SuspiciousLogin
         $codes = $member?->exists() ? (string) $member->AllowedLoginCountries : '';
 
         if (trim($codes) === '') {
-            return array_map('strtoupper', (array) static::config()->get('allowed_countries'));
+            return array_map(strtoupper(...), (array) static::config()->get('allowed_countries'));
         }
 
         return array_values(array_filter(array_map(
-            fn (string $code) => strtoupper(trim($code)),
-            preg_split('/[\s,]+/', $codes)
+            fn (string $code): string => strtoupper(trim($code)),
+            preg_split('/[\s,]+/', $codes) ?: []
         )));
     }
 
@@ -183,7 +185,7 @@ class SuspiciousLogin
         $shouldRecord = true;
         $this->extend('updateShouldRecord', $shouldRecord, $member, $request);
 
-        return $shouldRecord;
+        return (bool) $shouldRecord;
     }
 
     /**
@@ -241,6 +243,20 @@ class SuspiciousLogin
     }
 
     /**
+     * Keyed hash of the email or username typed into the login form. Only equality is needed, and the raw
+     * value can be a password typed into the wrong box, so it is never stored.
+     */
+    public function hashIdentifier(?string $identifier): ?string
+    {
+        $identifier = mb_strtolower(trim((string) $identifier));
+        if ($identifier === '') {
+            return null;
+        }
+
+        return hash_hmac('sha256', $identifier, (string) Environment::getEnv('SUSPICIOUS_LOGIN_HASH_KEY'));
+    }
+
+    /**
      * @param array<string, mixed> $properties
      */
     public function recordFailedLogin(
@@ -250,7 +266,7 @@ class SuspiciousLogin
         array $properties = [],
     ): SuspiciousLoginAttempt {
         $attempt = $this->newAttempt($request ?? static::currentRequest(), $member, false, $properties);
-        $attempt->Identifier = $this->prepareForStorage($identifier, 255);
+        $attempt->IdentifierHash = $this->hashIdentifier($identifier);
         $attempt->write();
 
         $this->extend('onLoginAttemptRecorded', $attempt);
@@ -310,7 +326,8 @@ class SuspiciousLogin
         $key = 'location' . md5($ip);
         $cached = $this->Cache?->get($key);
 
-        if (is_array($cached)) {
+        if (is_array($cached) && isset($cached['countryCode'])) {
+            /** @var array{countryCode: string, city: ?string, latitude: ?float, longitude: ?float} $cached */
             return Location::fromArray($cached);
         }
 
@@ -360,7 +377,9 @@ class SuspiciousLogin
         $attempt->ReportTokenHash = hash('sha256', $token);
         $attempt->write();
 
-        return Director::absoluteURL(Controller::join_links('suspicious-login', 'report', $attempt->ID, $token));
+        $link = Director::absoluteURL(Controller::join_links('suspicious-login', 'report', $attempt->ID, $token));
+
+        return is_string($link) ? $link : null;
     }
 
     public function sendMemberEmail(SuspiciousLoginAttempt $attempt, ?string $reportLink = null): bool
@@ -404,7 +423,7 @@ class SuspiciousLogin
             'Place' => $attempt->getPlaceLabel() ?: _t(__CLASS__ . '.UNKNOWN', 'Unknown'),
             'Device' => $attempt->UserAgent ?: _t(__CLASS__ . '.UNKNOWN', 'Unknown'),
             'Reasons' => ArrayList::create(array_map(
-                fn (array $reason) => ArrayData::create($reason),
+                ArrayData::create(...),
                 $attempt->getReasonsList()
             )),
             'ReportLink' => $reportLink,
@@ -421,7 +440,11 @@ class SuspiciousLogin
         bool $successful,
         array $properties,
     ): SuspiciousLoginAttempt {
-        $this->extend('updateAttemptProperties', $properties, $request, $member);
+        // extend() passes every argument by reference, so hand extensions copies of the request and member
+        $hookRequest = $request;
+        $hookMember = $member;
+        $this->extend('updateAttemptProperties', $properties, $hookRequest, $hookMember);
+        /** @var array<string, mixed> $properties */
 
         $attempt = SuspiciousLoginAttempt::create();
         $attempt->Created = DBDatetime::now()->Rfc2822();

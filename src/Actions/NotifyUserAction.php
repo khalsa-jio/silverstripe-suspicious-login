@@ -28,7 +28,7 @@ class NotifyUserAction extends Action
 
         if (SuspiciousLogin::config()->get('queue_emails') && class_exists(QueuedJobService::class)) {
             Injector::inst()->get(QueuedJobService::class)
-                ->queueJob(SendSuspiciousLoginEmailJob::create($attempt, $reportLink));
+                ->queueJob(Injector::inst()->create(SendSuspiciousLoginEmailJob::class, $attempt, $reportLink));
 
             return;
         }

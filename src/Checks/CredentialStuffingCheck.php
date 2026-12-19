@@ -40,11 +40,11 @@ class CredentialStuffingCheck extends Check
         $failures = SuspiciousLoginAttempt::get()->filter([
             'Successful' => false,
             'IPAddress' => $attempt->IPAddress,
-            'Identifier:not' => null,
+            'IdentifierHash:not' => null,
         ]);
 
-        $identifiers = SuspiciousLoginAttempt::since($failures, $since)->column('Identifier');
-        $accounts = count(array_unique(array_map('mb_strtolower', $identifiers)));
+        $identifiers = SuspiciousLoginAttempt::since($failures, $since)->column('IdentifierHash');
+        $accounts = count(array_unique($identifiers));
 
         if ($accounts < $this->threshold) {
             return $this->pass();

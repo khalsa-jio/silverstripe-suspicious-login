@@ -2,6 +2,8 @@
 
 namespace KhalsaJio\SuspiciousLogin\Tests;
 
+use SilverStripe\Core\Environment;
+use SilverStripe\Control\HTTPRequest;
 use KhalsaJio\SuspiciousLogin\Enums\RiskLevel;
 use KhalsaJio\SuspiciousLogin\Geolocation\Location;
 use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
@@ -29,7 +31,7 @@ class LoginFlowTest extends SuspiciousLoginTestCase
         SuspiciousLogin::config()->set('preset', MonitorOnlyPreset::class);
 
         $request = $this->makeRequest('5.6.7.8', 'Mozilla/5.0 (Windows) Chrome/140.0');
-        Injector::inst()->registerService($request, \SilverStripe\Control\HTTPRequest::class);
+        Injector::inst()->registerService($request, HTTPRequest::class);
         Injector::inst()->get(IdentityStore::class)->logIn($member, false, $request);
 
         $attempt = SuspiciousLoginAttempt::get()->filter('MemberID', $member->ID)->first();
@@ -53,8 +55,62 @@ class LoginFlowTest extends SuspiciousLoginTestCase
 
         $failures = SuspiciousLoginAttempt::get()->filter('Successful', false);
         $this->assertSame(2, $failures->count());
-        $this->assertSame($member->ID, (int) $failures->filter('Identifier', $member->Email)->first()->MemberID);
-        $this->assertSame(0, (int) $failures->filter('Identifier', 'nobody@example.com')->first()->MemberID);
+        $service = $this->service();
+        $this->assertSame($member->ID, (int) $failures->filter('IdentifierHash', $service->hashIdentifier($member->Email))->first()->MemberID);
+        $this->assertSame(0, (int) $failures->filter('IdentifierHash', $service->hashIdentifier('nobody@example.com'))->first()->MemberID);
+    }
+
+    public function testTypedIdentifierIsNeverStoredInPlainText(): void
+    {
+        $this->service()->recordFailedLogin(null, 'MySecretPassword1', $this->makeRequest());
+
+        $attempt = SuspiciousLoginAttempt::get()->filter('Successful', false)->first();
+        $this->assertSame(64, strlen((string) $attempt->IdentifierHash));
+        $this->assertStringNotContainsString('MySecretPassword1', json_encode($attempt->toMap()));
+        $this->assertSame(
+            $this->service()->hashIdentifier(' mysecretpassword1 '),
+            $attempt->IdentifierHash,
+            'Hashes ignore case and surrounding spaces'
+        );
+    }
+
+    public function testIdentifierHashUsesTheKeyFromTheEnvironment(): void
+    {
+        $unkeyed = $this->service()->hashIdentifier('someone@example.com');
+        Environment::setEnv('SUSPICIOUS_LOGIN_HASH_KEY', 'test-key');
+
+        try {
+            $this->assertNotSame($unkeyed, $this->service()->hashIdentifier('someone@example.com'));
+        } finally {
+            Environment::setEnv('SUSPICIOUS_LOGIN_HASH_KEY', '');
+        }
+    }
+
+    public function testCoordinatesAreStoredAtCityPrecision(): void
+    {
+        $attempt = SuspiciousLoginAttempt::create();
+        $attempt->setLocation(new Location('NZ', 'Auckland', -36.8484597, 174.7633315));
+        $attempt->write();
+
+        $stored = SuspiciousLoginAttempt::get()->byID($attempt->ID);
+        $this->assertEqualsWithDelta(-36.85, (float) $stored->Latitude, 0.00001);
+        $this->assertEqualsWithDelta(174.76, (float) $stored->Longitude, 0.00001);
+    }
+
+    public function testAFailedLoginAuthenticatedTwiceInOneRequestIsRecordedOnce(): void
+    {
+        // silverstripe/mfa calls checkLogin() twice for a failed login
+        $member = $this->makeMember();
+        $member->changePassword('correct-Horse-9');
+        $authenticator = new MemberAuthenticator();
+        $request = $this->makeRequest();
+
+        $authenticator->authenticate(['Email' => $member->Email, 'Password' => 'wrong'], $request);
+        $authenticator->authenticate(['Email' => $member->Email, 'Password' => 'wrong'], $request);
+        $this->assertSame(1, $member->SuspiciousLoginAttempts()->count());
+
+        $authenticator->authenticate(['Email' => $member->Email, 'Password' => 'wrong'], $this->makeRequest());
+        $this->assertSame(2, $member->SuspiciousLoginAttempts()->count(), 'A new request is a new attempt');
     }
 
     public function testDisabledModuleRecordsNothing(): void
@@ -123,6 +179,7 @@ class LoginFlowTest extends SuspiciousLoginTestCase
         $this->previousLogin($member, ['CountryCode' => 'BE']);
         FakeGeolocationDriver::$locations['5.6.7.8'] = new Location('US', 'New York');
         SuspiciousLogin::config()->set('preset', DefaultPreset::class);
+        SuspiciousLogin::config()->set('queue_emails', false);
 
         $attempt = $this->service()->recordSuccessfulLogin($member, $this->makeRequest('5.6.7.8', 'Mozilla/5.0 (Windows) Chrome/140.0'));
 
@@ -140,7 +197,7 @@ class LoginFlowTest extends SuspiciousLoginTestCase
         SuspiciousLogin::config()->set('preset', TestPreset::class);
 
         $request = $this->makeRequest('5.6.7.8', 'Mozilla/5.0 (Windows) Chrome/140.0');
-        Injector::inst()->registerService($request, \SilverStripe\Control\HTTPRequest::class);
+        Injector::inst()->registerService($request, HTTPRequest::class);
 
         try {
             Injector::inst()->get(IdentityStore::class)->logIn($member, false, $request);

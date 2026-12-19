@@ -21,5 +21,6 @@ class SuspiciousLoginAdmin extends ModelAdmin
         SuspiciousLoginAttempt::PERMISSION_VIEW,
     ];
 
+    /** @var bool */
     public $showImportForm = false;
 }

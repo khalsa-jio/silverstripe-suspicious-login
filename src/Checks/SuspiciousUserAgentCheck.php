@@ -32,7 +32,7 @@ class SuspiciousUserAgentCheck extends Check
     /** @param array<int, string> $patterns */
     public function patterns(array $patterns): static
     {
-        $this->patterns = array_map('strtolower', $patterns);
+        $this->patterns = array_map(strtolower(...), $patterns);
 
         return $this;
     }

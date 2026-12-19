@@ -27,9 +27,91 @@ class CMSTest extends SapphireTest
         $this->assertNull($member->getCMSFields()->dataFieldByName('AllowedLoginCountries'));
     }
 
+    public function testViewPermissionShowsAllowedCountriesReadOnly(): void
+    {
+        $member = Member::create(['Email' => 'member@example.com']);
+        $member->write();
+
+        $this->logInWithPermission(SuspiciousLoginAttempt::PERMISSION_VIEW);
+        $fields = $member->getCMSFields();
+        $this->assertTrue($fields->dataFieldByName('AllowedLoginCountries')->isReadonly());
+        $this->assertNotNull($fields->dataFieldByName('SuspiciousLoginAttempts'));
+    }
+
+    public function testManagePermissionEditsOtherMembersButNotItself(): void
+    {
+        $member = Member::create(['Email' => 'member@example.com']);
+        $member->write();
+
+        $manager = $this->createMemberWithPermission(SuspiciousLoginAttempt::PERMISSION_MANAGE_COUNTRIES);
+        $this->logInAs($manager);
+
+        $fields = $member->getCMSFields();
+        $this->assertFalse($fields->dataFieldByName('AllowedLoginCountries')->isReadonly());
+        $this->assertNull($fields->dataFieldByName('SuspiciousLoginAttempts'), 'History needs the view permission');
+
+        $this->assertFalse($manager->canEditAllowedLoginCountries());
+        $this->assertNull(
+            $manager->getCMSFields()->dataFieldByName('AllowedLoginCountries'),
+            'Without the view permission the tab is hidden on their own record'
+        );
+    }
+
+    public function testAdministratorsCanChangeTheirOwn(): void
+    {
+        $admin = $this->createMemberWithPermission('ADMIN');
+        $this->logInAs($admin);
+
+        $this->assertTrue($admin->canEditAllowedLoginCountries());
+        $this->assertFalse($admin->getCMSFields()->dataFieldByName('AllowedLoginCountries')->isReadonly());
+    }
+
+    public function testSavingWithoutPermissionKeepsTheOldValue(): void
+    {
+        $member = Member::create(['Email' => 'member@example.com', 'AllowedLoginCountries' => 'NZ']);
+        $member->write();
+
+        $this->logInAs($member);
+        $member->AllowedLoginCountries = 'NZ, US, RU';
+        $member->write();
+        $this->assertSame('NZ', Member::get()->byID($member->ID)->AllowedLoginCountries);
+
+        $this->logOut();
+        $member->AllowedLoginCountries = 'NZ, AU';
+        $member->write();
+        $this->assertSame('NZ, AU', Member::get()->byID($member->ID)->AllowedLoginCountries, 'Tasks and imports can set it');
+    }
+
+    public function testAttemptDetailEscapesReasonsAndLabelsReportedLogins(): void
+    {
+        $attempt = SuspiciousLoginAttempt::create([
+            'Successful' => true,
+            'Reported' => true,
+            'RiskScore' => 50,
+            'RiskLevel' => 'medium',
+        ]);
+        $attempt->setReasonsList([['check' => 'x', 'score' => 50, 'reason' => '<script>alert(1)</script>']]);
+        $attempt->write();
+
+        $this->assertSame('Reported by member', $attempt->getSuccessfulLabel());
+        $content = $attempt->getCMSFields()->fieldByName('Root.Main.Reasons')->getContent();
+        $this->assertStringNotContainsString('<script>', $content);
+        $this->assertStringContainsString('&lt;script&gt;', $content);
+    }
+
+    public function testFailedLoginDetailHasNoReasons(): void
+    {
+        $attempt = SuspiciousLoginAttempt::create(['Successful' => false]);
+        $attempt->write();
+
+        $fields = $attempt->getCMSFields();
+        $this->assertSame('Not scored', $fields->dataFieldByName('RiskLabel')->getValue());
+        $this->assertNull($fields->fieldByName('Root.Main.Reasons'));
+    }
+
     public function testAttemptsAreReadOnly(): void
     {
-        $attempt = SuspiciousLoginAttempt::create(['Successful' => true]);
+        $attempt = SuspiciousLoginAttempt::create(['Successful' => true, 'RiskScore' => 10, 'RiskLevel' => 'low']);
         $attempt->setReasonsList([['check' => 'x', 'score' => 10, 'reason' => 'Login from a new device']]);
         $attempt->write();
 
@@ -37,7 +119,11 @@ class CMSTest extends SapphireTest
         $this->assertTrue($attempt->canView());
         $this->assertFalse($attempt->canEdit());
         $this->assertFalse($attempt->canDelete());
-        $this->assertTrue($attempt->getCMSFields()->dataFieldByName('ReasonsSummary')->isReadonly());
+        $fields = $attempt->getCMSFields();
+        $this->assertTrue($fields->dataFieldByName('RiskLabel')->isReadonly());
+        $this->assertSame('Low (10)', $fields->dataFieldByName('RiskLabel')->getValue());
+        $this->assertStringContainsString('Login from a new device', $fields->fieldByName('Root.Main.Reasons')->getContent());
+        $this->assertNull($fields->dataFieldByName('IdentifierHash'), 'Hashes mean nothing to an admin');
         $this->assertStringContainsString('+10 Login from a new device', $attempt->getReasonsSummary());
         $this->assertTrue(SuspiciousLoginAdmin::singleton()->canView());
 

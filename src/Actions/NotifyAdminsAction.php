@@ -41,12 +41,17 @@ class NotifyAdminsAction extends Action
             return;
         }
 
+        $member = $attempt->Member();
+        $who = $member->exists() && $member->Email
+            ? $member->Email
+            : _t(__CLASS__ . '.UNKNOWN_ACCOUNT', 'an unknown account');
+
         $email = Email::create()
             ->setTo($recipients)
             ->setSubject(_t(
                 __CLASS__ . '.SUBJECT',
                 'Suspicious login by {member}',
-                ['member' => $attempt->Member()->Email ?: $attempt->Identifier]
+                ['member' => $who]
             ))
             ->setHTMLTemplate('KhalsaJio\\SuspiciousLogin\\Email\\AdminNotificationEmail')
             ->setData(SuspiciousLogin::singleton()->emailData($attempt));

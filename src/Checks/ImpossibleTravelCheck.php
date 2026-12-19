@@ -61,14 +61,21 @@ class ImpossibleTravelCheck extends Check
             return $this->pass();
         }
 
+        $minutes = (int) round($hours * 60);
+        $values = ['distance' => round($distance), 'place' => $previousLogin->City ?: $previousLogin->CountryCode];
+
+        if ($minutes < 1) {
+            return $this->flag(_t(
+                __CLASS__ . '.REASON_UNDER_A_MINUTE',
+                'Impossible travel: {distance} km from the previous login ({place}) in under a minute',
+                $values
+            ));
+        }
+
         return $this->flag(_t(
             __CLASS__ . '.REASON',
-            'Impossible travel: {distance} km from the previous login ({place}) in {minutes} minutes',
-            [
-                'distance' => round($distance),
-                'place' => $previousLogin->City ?: $previousLogin->CountryCode,
-                'minutes' => round($hours * 60),
-            ]
+            'Impossible travel: {distance} km from the previous login ({place}) in {minutes} {unit}',
+            $values + ['minutes' => $minutes, 'unit' => $minutes === 1 ? 'minute' : 'minutes']
         ));
     }
 }

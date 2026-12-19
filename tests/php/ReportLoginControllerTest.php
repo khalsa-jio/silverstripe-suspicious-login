@@ -2,13 +2,14 @@
 
 namespace KhalsaJio\SuspiciousLogin\Tests;
 
+use SilverStripe\View\Requirements;
+use KhalsaJio\SuspiciousLogin\Control\ReportLoginController;
 use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
 use KhalsaJio\SuspiciousLogin\SuspiciousLogin;
 use SilverStripe\Dev\FunctionalTest;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\RememberLoginHash;
-use SilverStripe\Security\SecurityToken;
 
 class ReportLoginControllerTest extends FunctionalTest
 {
@@ -34,18 +35,31 @@ class ReportLoginControllerTest extends FunctionalTest
         $response = $this->get($path);
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertStringContainsString('<form method="post"', $response->getBody());
+        $this->assertStringContainsString('<form id="ReportLoginForm" method="post"', $response->getBody());
         $this->assertFalse((bool) SuspiciousLoginAttempt::get()->byID($attempt->ID)->Reported);
         $this->assertFalse(Member::get()->byID($member->ID)->isLockedOut());
+    }
+
+    public function testConfirmationPageLoadsItsStylesheet(): void
+    {
+        [, , $path] = $this->setUpAttempt();
+
+        $body = $this->get($path)->getBody();
+        $this->assertStringContainsString('client/css/report.css', $body);
+        $this->assertStringNotContainsString('<style>', $body);
+
+        ReportLoginController::config()->set('stylesheet', '');
+        Requirements::clear();
+        $this->assertStringNotContainsString('report.css', $this->get($path)->getBody());
     }
 
     public function testPostLocksAccountAndSendsReset(): void
     {
         [$member, $attempt, $path] = $this->setUpAttempt();
         RememberLoginHash::generate($member);
-        SecurityToken::disable();
 
-        $response = $this->post($path, []);
+        $this->get($path . '/');
+        $response = $this->submitForm('ReportLoginForm', null, []);
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('Your account is locked', $response->getBody());
@@ -56,7 +70,7 @@ class ReportLoginControllerTest extends FunctionalTest
         $this->assertSame(0, RememberLoginHash::get()->filter('MemberID', $member->ID)->count());
         $this->assertEmailSent($member->Email, null, '/password reset/');
 
-        $this->assertStringContainsString('invalid', $this->post($path, [])->getBody(), 'The link works once');
+        $this->assertStringContainsString('invalid', $this->get($path)->getBody(), 'The link works once');
     }
 
     public function testWrongTokenAndExpiredLinksAreRejected(): void

@@ -28,7 +28,7 @@ class SendSuspiciousLoginEmailJob extends AbstractQueuedJob
         return 'Send suspicious login email for attempt #' . $this->AttemptID;
     }
 
-    public function process()
+    public function process(): void
     {
         $attempt = SuspiciousLoginAttempt::get()->byID((int) $this->AttemptID);
 

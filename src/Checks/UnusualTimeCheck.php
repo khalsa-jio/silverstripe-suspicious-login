@@ -46,13 +46,15 @@ class UnusualTimeCheck extends Check
             return $this->pass();
         }
 
-        $previousLoginHours = array_map(
-            fn (SuspiciousLoginAttempt $previous) => $this->hourOf($previous->getCreatedTimestamp()),
-            SuspiciousLoginAttempt::trusted($attempt->history())
-                ->sort(['Created' => 'DESC', 'ID' => 'DESC'])
-                ->limit(100)
-                ->toArray()
-        );
+        $previousLogins = SuspiciousLoginAttempt::trusted($attempt->history())
+            ->sort(['Created' => 'DESC', 'ID' => 'DESC'])
+            ->limit(100);
+
+        $previousLoginHours = [];
+        /** @var SuspiciousLoginAttempt $previous */
+        foreach ($previousLogins as $previous) {
+            $previousLoginHours[] = $this->hourOf($previous->getCreatedTimestamp());
+        }
 
         if (count($previousLoginHours) < $this->minimumLogins) {
             return $this->pass();

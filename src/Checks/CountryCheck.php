@@ -23,7 +23,7 @@ class CountryCheck extends Check
     /** @param array<int, string> $countryCodes */
     public function onlyAllow(array $countryCodes): static
     {
-        $this->allowedCountries = array_map('strtoupper', $countryCodes);
+        $this->allowedCountries = array_map(strtoupper(...), $countryCodes);
 
         return $this;
     }
@@ -31,7 +31,7 @@ class CountryCheck extends Check
     /** @param array<int, string> $countryCodes */
     public function block(array $countryCodes): static
     {
-        $this->blockedCountries = array_map('strtoupper', $countryCodes);
+        $this->blockedCountries = array_map(strtoupper(...), $countryCodes);
 
         return $this;
     }

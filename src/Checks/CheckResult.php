@@ -12,13 +12,13 @@ readonly class CheckResult
     ) {
     }
 
-    public static function passed(string $check): self
+    public static function passed(string $check): CheckResult
     {
-        return new self($check, suspicious: false);
+        return new CheckResult($check, suspicious: false);
     }
 
-    public static function suspicious(string $check, int $score, string $reason): self
+    public static function suspicious(string $check, int $score, string $reason): CheckResult
     {
-        return new self($check, suspicious: true, score: $score, reason: $reason);
+        return new CheckResult($check, suspicious: true, score: $score, reason: $reason);
     }
 }
