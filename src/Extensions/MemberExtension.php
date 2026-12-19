@@ -1,0 +1,140 @@
+<?php
+
+namespace KhalsaJio\SuspiciousLogin\Extensions;
+
+use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
+use KhalsaJio\SuspiciousLogin\SuspiciousLogin;
+use Psr\Log\LoggerInterface;
+use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\HTTPResponse_Exception;
+use SilverStripe\Core\Injector\Injector;
+use SilverStripe\Core\Extension;
+use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\GridField\GridField;
+use SilverStripe\Forms\GridField\GridFieldConfig_RecordViewer;
+use SilverStripe\Forms\TextField;
+use SilverStripe\ORM\HasManyList;
+use SilverStripe\Security\Member;
+use SilverStripe\Security\Permission;
+use Throwable;
+
+/**
+ * Records logins through Silverstripe's own hooks and adds login settings and history to the member in the CMS.
+ *
+ * @property ?string $AllowedLoginCountries
+ * @method HasManyList<SuspiciousLoginAttempt> SuspiciousLoginAttempts()
+ * @extends Extension<Member>
+ */
+class MemberExtension extends Extension
+{
+    private static array $db = [
+        'AllowedLoginCountries' => 'Varchar(255)',
+    ];
+
+    private static array $has_many = [
+        'SuspiciousLoginAttempts' => SuspiciousLoginAttempt::class,
+    ];
+
+    private static array $cascade_deletes = [
+        'SuspiciousLoginAttempts',
+    ];
+
+    /**
+     * Called by IdentityStore::logIn() for every interactive login, including the CMS
+     * login form, MFA and SSO modules. Logins restored from a "remember me" cookie
+     * don't call it, so they aren't recorded.
+     */
+    protected function onAfterMemberLoggedIn(): void
+    {
+        $service = SuspiciousLogin::singleton();
+        $request = SuspiciousLogin::currentRequest();
+
+        if (!$service->isEnabled() || !$service->shouldRecord($this->owner, $request)) {
+            return;
+        }
+
+        try {
+            $service->recordSuccessfulLogin($this->owner, $request);
+        } catch (HTTPResponse_Exception $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            $this->logError($e);
+        }
+    }
+
+    /**
+     * Called for a wrong password on an existing member. Silverstripe only calls the failure
+     * hooks when Member.lock_out_after_incorrect_logins or Security.login_recording is enabled.
+     */
+    protected function onAuthenticationFailed(array $data, HTTPRequest $request): void
+    {
+        $this->recordFailure($this->owner, $data, $request);
+    }
+
+    protected function onAuthenticationFailedUnknownUser(array $data, HTTPRequest $request): void
+    {
+        $this->recordFailure(null, $data, $request);
+    }
+
+    protected function onBeforeWrite(): void
+    {
+        if ($this->owner->isChanged('AllowedLoginCountries')) {
+            preg_match_all('/\b[A-Za-z]{2}\b/', (string) $this->owner->AllowedLoginCountries, $matches);
+            $codes = array_unique(array_map('strtoupper', $matches[0]));
+            $this->owner->AllowedLoginCountries = $codes ? implode(', ', $codes) : null;
+        }
+    }
+
+    protected function updateCMSFields(FieldList $fields): void
+    {
+        $fields->removeByName(['AllowedLoginCountries', 'SuspiciousLoginAttempts']);
+
+        if (!$this->owner->exists() || !Permission::check(SuspiciousLoginAttempt::PERMISSION_VIEW)) {
+            return;
+        }
+
+        $tab = 'Root.' . _t(__CLASS__ . '.TAB', 'Login security');
+
+        $fields->addFieldsToTab($tab, [
+            TextField::create(
+                'AllowedLoginCountries',
+                _t(__CLASS__ . '.ALLOWED_COUNTRIES', 'Allowed login countries')
+            )->setDescription(_t(
+                __CLASS__ . '.ALLOWED_COUNTRIES_DESCRIPTION',
+                'Two-letter country codes separated by commas, for example "NZ, AU". '
+                . 'Logins from other countries are flagged as suspicious. Leave empty to use the site default.'
+            )),
+            GridField::create(
+                'SuspiciousLoginAttempts',
+                _t(__CLASS__ . '.HISTORY', 'Login history'),
+                $this->owner->SuspiciousLoginAttempts(),
+                GridFieldConfig_RecordViewer::create(20)
+            ),
+        ]);
+    }
+
+    private function recordFailure(?Member $member, array $data, HTTPRequest $request): void
+    {
+        $service = SuspiciousLogin::singleton();
+
+        if (!$service->isEnabled()) {
+            return;
+        }
+
+        $identifier = $data['Email'] ?? null;
+
+        try {
+            $service->recordFailedLogin($member, is_string($identifier) ? $identifier : null, $request);
+        } catch (Throwable $e) {
+            $this->logError($e);
+        }
+    }
+
+    private function logError(Throwable $e): void
+    {
+        Injector::inst()->get(LoggerInterface::class)->error(
+            'Suspicious login recording failed: ' . $e->getMessage(),
+            ['exception' => $e]
+        );
+    }
+}

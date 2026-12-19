@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Silverstripe">
+    <description>CodeSniffer ruleset for Silverstripe coding conventions.</description>
+
+    <file>src</file>
+    <file>tests</file>
+
+    <!-- base rules are PSR-12 -->
+    <rule ref="PSR12"/>
+
+    <rule ref="Generic.Files.LineLength">
+        <exclude-pattern>tests/*</exclude-pattern>
+    </rule>
+
+    <!-- The queued job returns early when symbiote/silverstripe-queuedjobs is not installed -->
+    <rule ref="PSR1.Files.SideEffects">
+        <exclude-pattern>src/Jobs/*</exclude-pattern>
+    </rule>
+</ruleset>

@@ -1,0 +1,24 @@
+---
+Name: suspicious-login
+---
+SilverStripe\Security\Member:
+  extensions:
+    - KhalsaJio\SuspiciousLogin\Extensions\MemberExtension
+
+SilverStripe\Core\Injector\Injector:
+  Psr\SimpleCache\CacheInterface.SuspiciousLogin:
+    factory: SilverStripe\Core\Cache\CacheFactory
+    constructor:
+      namespace: 'SuspiciousLogin'
+  KhalsaJio\SuspiciousLogin\SuspiciousLogin:
+    properties:
+      Cache: '%$Psr\SimpleCache\CacheInterface.SuspiciousLogin'
+  KhalsaJio\SuspiciousLogin\Geolocation\GeolocationDriver:
+    class: KhalsaJio\SuspiciousLogin\Geolocation\IpinfoDriver
+  KhalsaJio\SuspiciousLogin\IpReputation\IpReputationDriver:
+    class: KhalsaJio\SuspiciousLogin\IpReputation\NullDriver
+  KhalsaJio\SuspiciousLogin\Fingerprinters\DeviceFingerprinter:
+    class: KhalsaJio\SuspiciousLogin\Fingerprinters\CookieFingerprinter
+  KhalsaJio\SuspiciousLogin\IpReputation\TorDriver:
+    properties:
+      Cache: '%$Psr\SimpleCache\CacheInterface.SuspiciousLogin'

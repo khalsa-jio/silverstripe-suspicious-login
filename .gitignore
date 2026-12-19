@@ -1,0 +1,7 @@
+/vendor/
+/public/
+.DS_Store
+composer.lock
+.phpunit.result.cache
+.phpunit.cache/
+silverstripe-cache/
