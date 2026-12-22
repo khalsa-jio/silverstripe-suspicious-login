@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-22)
 
 First release. A port of [spatie/laravel-suspicious-login](https://github.com/spatie/laravel-suspicious-login) to Silverstripe CMS 6.
 
