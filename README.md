@@ -4,6 +4,8 @@ Detect suspicious logins in your Silverstripe CMS site and decide what happens n
 
 Every successful login gets a risk score based on the device, IP address, location and login history. Depending on the score, the module can email the member, email your security team, block the login or run your own actions.
 
+https://github.com/user-attachments/assets/3395f7a7-ff59-4c49-ae2f-a7256f810be2
+
 Here's how a login from a new laptop in New York, to an account that always logs in from Auckland, is scored with `DefaultPreset`:
 
 ```
