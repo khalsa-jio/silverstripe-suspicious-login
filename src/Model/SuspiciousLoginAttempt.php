@@ -13,7 +13,9 @@ use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
+use SilverStripe\ORM\DB;
 use SilverStripe\ORM\FieldType\DBDatetime;
+use SilverStripe\ORM\Queries\SQLDelete;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\PermissionProvider;
@@ -81,6 +83,7 @@ class SuspiciousLoginAttempt extends DataObject implements PermissionProvider
     private static array $indexes = [
         'IPAddressCreated' => ['columns' => ['IPAddress', 'Created']],
         'MemberCreated' => ['columns' => ['MemberID', 'Created']],
+        'Created' => true,
     ];
 
     private static string $default_sort = '"Created" DESC, "ID" DESC';
@@ -416,14 +419,17 @@ class SuspiciousLoginAttempt extends DataObject implements PermissionProvider
         }
     }
 
+    /**
+     * Deletes in one query, because a site under attack can collect a lot of failed attempts.
+     * Delete hooks on the model don't run.
+     */
     public static function pruneOlderThanDays(int $days): int
     {
         $cutoff = date('Y-m-d H:i:s', DBDatetime::now()->getTimestamp() - $days * 86400);
-        $list = static::get()->filter('Created:LessThanOrEqual', $cutoff);
-        $count = $list->count();
-        $list->removeAll();
+        $table = DataObject::getSchema()->tableName(SuspiciousLoginAttempt::class);
+        SQLDelete::create("\"{$table}\"", ['"Created" <= ?' => $cutoff])->execute();
 
-        return $count;
+        return (int) DB::affected_rows();
     }
 
     /** @return array<mixed> */

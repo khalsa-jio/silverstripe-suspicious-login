@@ -2,6 +2,7 @@
 
 namespace KhalsaJio\SuspiciousLogin\Tests;
 
+use KhalsaJio\SuspiciousLogin\Tests\Fake\InvalidMemberExtension;
 use SilverStripe\View\Requirements;
 use KhalsaJio\SuspiciousLogin\Control\ReportLoginController;
 use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
@@ -82,5 +83,22 @@ class ReportLoginControllerTest extends FunctionalTest
         DBDatetime::set_mock_now(DBDatetime::now()->getTimestamp() + 8 * 86400);
         $this->assertStringContainsString('invalid', $this->get($path)->getBody());
         DBDatetime::clear_mock_now();
+    }
+
+    public function testInvalidMemberDataDoesNotPreventTheLock(): void
+    {
+        [$member, $attempt, $path] = $this->setUpAttempt();
+        Member::add_extension(InvalidMemberExtension::class);
+
+        try {
+            $this->get($path);
+            $response = $this->submitForm('ReportLoginForm', null, []);
+        } finally {
+            Member::remove_extension(InvalidMemberExtension::class);
+        }
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertTrue(Member::get()->byID($member->ID)->isLockedOut());
+        $this->assertTrue((bool) SuspiciousLoginAttempt::get()->byID($attempt->ID)->Reported);
     }
 }

@@ -42,11 +42,17 @@ class TorDriver implements IpReputationDriver
 
     public function check(string $ip): IpReputation
     {
-        return new IpReputation(isTor: isset($this->exitNodes()[$ip]));
+        $exitNodes = $this->exitNodes();
+
+        if ($exitNodes === null) {
+            return new IpReputation(lookupFailed: true);
+        }
+
+        return new IpReputation(isTor: isset($exitNodes[$ip]));
     }
 
-    /** @return array<string, int> */
-    protected function exitNodes(): array
+    /** @return ?array<string, int> Null when the list can't be fetched */
+    protected function exitNodes(): ?array
     {
         if ($this->exitNodes !== null) {
             return $this->exitNodes;
@@ -65,11 +71,11 @@ class TorDriver implements IpReputationDriver
                 ['timeout' => 5, 'http_errors' => false]
             );
         } catch (GuzzleException) {
-            return [];
+            return null;
         }
 
         if ($response->getStatusCode() !== 200) {
-            return [];
+            return null;
         }
 
         $nodes = array_flip(array_filter(preg_split('/\R/', trim((string) $response->getBody())) ?: []));

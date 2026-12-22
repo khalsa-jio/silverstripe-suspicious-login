@@ -9,7 +9,7 @@ Some members legitimately log in from several countries: staff in regional offic
 3. Enter two-letter country codes in **Allowed login countries**, for example `NZ, AU, IN`.
 4. Save.
 
-Codes are tidied on save: upper case, comma separated, duplicates removed. The same tab shows the member's login history.
+Codes are tidied on save: upper case, comma separated, duplicates removed. Anything that isn't an ISO 3166-1 alpha-2 code is rejected, including `UK` (use `GB`) and country names. The same tab shows the member's login history.
 
 ![Login security tab on a member, with the allowed login countries field and login history](_images/member-login-security.png)
 

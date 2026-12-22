@@ -1,6 +1,6 @@
 # Actions
 
-Actions run when a login is medium or high risk, in the order the [preset](04_presets.md) lists them.
+Actions run when a login is medium or high risk, in the order the [preset](04_presets.md) lists them. If one fails, for example because the mail server is down, the error is logged and the next one still runs.
 
 ## Built-in actions
 

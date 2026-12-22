@@ -2,6 +2,8 @@
 
 namespace KhalsaJio\SuspiciousLogin\Tests;
 
+use SilverStripe\Core\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use KhalsaJio\SuspiciousLogin\Admin\SuspiciousLoginAdmin;
 use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
 use KhalsaJio\SuspiciousLogin\Tasks\PruneSuspiciousLoginAttemptsTask;
@@ -144,5 +146,43 @@ class CMSTest extends SapphireTest
         $this->assertNotNull(SuspiciousLoginAttempt::get()->byID($recent->ID));
         $this->assertSame('tasks:suspicious-login-prune', PruneSuspiciousLoginAttemptsTask::getName());
         DBDatetime::clear_mock_now();
+    }
+
+    /** @return array<string, array{string, ?string}> */
+    public static function provideCountries(): array
+    {
+        return [
+            'codes are tidied' => ['nz, au;GB nz', 'NZ, AU, GB'],
+            'empty clears the list' => ['', null],
+        ];
+    }
+
+    #[DataProvider('provideCountries')]
+    public function testAllowedCountriesAreTidied(string $input, ?string $expected): void
+    {
+        $member = Member::create(['Email' => 'member@example.com', 'AllowedLoginCountries' => 'NZ']);
+        $member->write();
+        $member->AllowedLoginCountries = $input;
+        $member->write();
+
+        $this->assertSame($expected, Member::get()->byID($member->ID)->AllowedLoginCountries);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function provideInvalidCountries(): array
+    {
+        return ['name' => ['New Zealand'], 'three letters' => ['NZL, AUS'], 'not a code' => ['NZ, UK']];
+    }
+
+    #[DataProvider('provideInvalidCountries')]
+    public function testInvalidCountriesAreRejected(string $input): void
+    {
+        $member = Member::create(['Email' => 'member@example.com', 'AllowedLoginCountries' => 'NZ']);
+        $member->write();
+        $member->AllowedLoginCountries = $input;
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('Not a two-letter country code');
+        $member->write();
     }
 }

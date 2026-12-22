@@ -4,6 +4,7 @@ namespace KhalsaJio\SuspiciousLogin\Actions;
 
 use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
 use KhalsaJio\SuspiciousLogin\SuspiciousLogin;
+use Psr\Log\LoggerInterface;
 use SilverStripe\Control\Cookie;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
@@ -12,6 +13,7 @@ use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Security\IdentityStore;
 use SilverStripe\Security\Security;
+use Throwable;
 
 /**
  * Logs the member out again and sends them back to the login form with a message.
@@ -30,14 +32,24 @@ class BlockLoginAction extends Action
 
     public function execute(SuspiciousLoginAttempt $attempt): void
     {
-        $attempt->Blocked = true;
-        $attempt->write();
-
-        SuspiciousLogin::singleton()->extend('onSuspiciousLoginBlocked', $attempt);
-
+        // Log out first, so nothing that fails below can leave the member logged in
         $request = SuspiciousLogin::currentRequest();
         Injector::inst()->get(IdentityStore::class)->logOut($request);
         $this->startFreshSession($request);
+
+        $attempt->Blocked = true;
+        $attempt->write();
+
+        try {
+            SuspiciousLogin::singleton()->extend('onSuspiciousLoginBlocked', $attempt);
+        } catch (HTTPResponse_Exception $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            Injector::inst()->get(LoggerInterface::class)->error(
+                'onSuspiciousLoginBlocked failed: ' . $e->getMessage(),
+                ['exception' => $e]
+            );
+        }
 
         $this->respond($attempt);
     }

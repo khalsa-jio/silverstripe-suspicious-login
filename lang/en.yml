@@ -1,0 +1,116 @@
+en:
+  KhalsaJio\SuspiciousLogin\Actions\BlockLoginAction:
+    MESSAGE: 'We blocked this login because it looked suspicious. Please contact support if this was you.'
+  KhalsaJio\SuspiciousLogin\Actions\NotifyAdminsAction:
+    SUBJECT: 'Suspicious login by {member}'
+    UNKNOWN_ACCOUNT: 'an unknown account'
+  KhalsaJio\SuspiciousLogin\Admin\SuspiciousLoginAdmin:
+    MENUTITLE: 'Login attempts'
+  KhalsaJio\SuspiciousLogin\Checks\CountryCheck:
+    BLOCKED: 'Login from a blocked country ({country})'
+    NOT_ALLOWED: 'Login from a country that is not allowed ({country})'
+  KhalsaJio\SuspiciousLogin\Checks\CredentialStuffingCheck:
+    REASON: 'This IP address failed to log in to {count} accounts in the last {minutes} minutes'
+  KhalsaJio\SuspiciousLogin\Checks\FailedAttemptsCheck:
+    REASON: '{count} failed login attempts in the last {minutes} minutes'
+  KhalsaJio\SuspiciousLogin\Checks\ImpossibleTravelCheck:
+    REASON: 'Impossible travel: {distance} km from the previous login ({place}) in {minutes} {unit}'
+    REASON_UNDER_A_MINUTE: 'Impossible travel: {distance} km from the previous login ({place}) in under a minute'
+  KhalsaJio\SuspiciousLogin\Checks\IpReputationCheck:
+    ABUSE: 'Login from an IP address reported for abuse (score {score})'
+    TOR: 'Login from a Tor exit node'
+  KhalsaJio\SuspiciousLogin\Checks\MultipleCountriesCheck:
+    REASON: 'Logins from multiple countries in the last {minutes} minutes'
+  KhalsaJio\SuspiciousLogin\Checks\NewCountryCheck:
+    REASON: 'Login from a new country ({country})'
+  KhalsaJio\SuspiciousLogin\Checks\NewDeviceCheck:
+    REASON: 'Login from a new device'
+  KhalsaJio\SuspiciousLogin\Checks\NewIpCheck:
+    REASON: 'Login from a new IP address ({ip})'
+  KhalsaJio\SuspiciousLogin\Checks\SuspiciousUserAgentCheck:
+    AUTOMATED: 'Login from an automated client ({client})'
+    EMPTY: 'Login without a user agent'
+  KhalsaJio\SuspiciousLogin\Checks\UnusualTimeCheck:
+    REASON: 'Login at an unusual time ({hour}:00)'
+  KhalsaJio\SuspiciousLogin\Control\ReportLoginController:
+    CONFIRM: 'Report the login on {time} from {place} as not yours?'
+    CONSEQUENCES: 'We will lock your account, sign it out of remembered devices and email you a link to set a new password.'
+    DONE: 'Thanks. Your account is locked and we have emailed you a link to set a new password.'
+    INVALID: 'This link is invalid, already used or expired. Reset your password from the login page to secure your account.'
+    SUBMIT: 'This wasn''t me'
+    TITLE: 'Report a suspicious login'
+  KhalsaJio\SuspiciousLogin\Email:
+    ADMIN_HEADING: 'Suspicious login on {site}'
+    ADMIN_WHY: Reasons
+    CHANGE_PASSWORD: 'If it wasn''t you, change your password right away.'
+    DEVICE: 'Device:'
+    HEADING: 'Suspicious login detected'
+    IF_YOU: 'If this was you, you can ignore this email.'
+    INTRO: 'We noticed a login to your {site} account that looks unusual.'
+    IP: 'IP address:'
+    LOCATION: 'Location:'
+    MEMBER: 'Member:'
+    NOT_YOU: 'If it wasn''t you, report it now. We will lock your account and email you a link to set a new password.'
+    REPORT: 'This wasn''t me'
+    RISK: 'Risk:'
+    TIME: 'Time:'
+    UNKNOWN_ACCOUNT: 'Unknown account'
+    WHY: 'Why this login looks unusual'
+  KhalsaJio\SuspiciousLogin\Extensions\MemberExtension:
+    ALLOWED_COUNTRIES: 'Allowed login countries'
+    ALLOWED_COUNTRIES_DESCRIPTION: 'Two-letter country codes separated by commas, for example "NZ, AU". Logins from other countries are flagged as suspicious. Leave empty to use the site default.'
+    ALLOWED_COUNTRIES_READONLY: 'Only people with the "Change other members'' allowed login countries" permission can change this, and only administrators can change their own.'
+    HISTORY: 'Login history'
+    INVALID_COUNTRIES: 'Not a two-letter country code: {codes}. Use codes such as "NZ, AU, GB".'
+    TAB: 'Login security'
+    db_AllowedLoginCountries: 'Allowed login countries'
+    has_many_SuspiciousLoginAttempts: 'Suspicious login attempts'
+  KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt:
+    BLOCKED: Blocked
+    DEVICE: Device
+    DEVICE_FINGERPRINT: 'Device fingerprint'
+    FAILED: Failed
+    IP_ADDRESS: 'IP address'
+    LOCATION: Location
+    MAIN: Main
+    MEMBER: Member
+    NOT_SCORED: 'Not scored'
+    NO_REASONS: 'Nothing unusual'
+    PERMISSION_MANAGE_COUNTRIES: "Change other members' allowed login countries"
+    PERMISSION_MANAGE_COUNTRIES_HELP: 'Only administrators can change their own.'
+    PERMISSION_VIEW: 'View login attempts and their risk scores'
+    PLURALNAME: 'Login attempts'
+    PLURALS:
+      one: 'A login attempt'
+      other: '{count} login attempts'
+    PROPERTIES: Properties
+    REASONS: Reasons
+    REPORTED: 'Reported by member'
+    RESULT: Result
+    RISK: Risk
+    SINGULARNAME: 'Login attempt'
+    SUCCESSFUL: Successful
+    TIME: Time
+    UNKNOWN: Unknown
+    WHERE_FROM: 'Where it came from'
+    db_Blocked: Blocked
+    db_City: City
+    db_CountryCode: 'Country code'
+    db_DeviceFingerprint: 'Device fingerprint'
+    db_HasCoordinates: 'Has coordinates'
+    db_IPAddress: 'IP address'
+    db_IdentifierHash: 'Identifier hash'
+    db_Latitude: Latitude
+    db_Longitude: Longitude
+    db_Properties: Properties
+    db_Reasons: Reasons
+    db_ReportTokenHash: 'Report token hash'
+    db_Reported: Reported
+    db_RiskLevel: 'Risk level'
+    db_RiskScore: 'Risk score'
+    db_Successful: Successful
+    db_UserAgent: 'User agent'
+    has_one_Member: Member
+  KhalsaJio\SuspiciousLogin\SuspiciousLogin:
+    EMAIL_SUBJECT: 'Suspicious login to your {site} account'
+    UNKNOWN: Unknown

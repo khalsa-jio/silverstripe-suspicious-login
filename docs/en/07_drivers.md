@@ -41,7 +41,7 @@ SilverStripe\Core\Injector\Injector:
 | `TorDriver` | Downloads the Tor Project exit node list, cached for an hour (`TorDriver.list_cache_ttl`) |
 | `AbuseIpDbDriver` | Looks up the abuse confidence score. Needs `ABUSEIPDB_KEY` |
 
-Results are cached for `ip_reputation_cache_ttl` seconds (one day).
+Results are cached for `ip_reputation_cache_ttl` seconds (one day). Failed lookups aren't cached. In your own driver, return `new IpReputation(lookupFailed: true)` when the service can't be reached.
 
 ## Device fingerprints
 

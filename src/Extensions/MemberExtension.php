@@ -9,10 +9,12 @@ use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse_Exception;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Core\Extension;
+use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\GridField\GridField;
 use SilverStripe\Forms\GridField\GridFieldConfig_RecordViewer;
 use SilverStripe\Forms\TextField;
+use SilverStripe\i18n\i18n;
 use SilverStripe\ORM\HasManyList;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Permission;
@@ -107,6 +109,29 @@ class MemberExtension extends Extension
 
         return Permission::checkMember($editor, SuspiciousLoginAttempt::PERMISSION_MANAGE_COUNTRIES)
             && (int) $editor->ID !== (int) $this->owner->ID;
+    }
+
+    /**
+     * Rejects anything that isn't a country code, such as "New Zealand" or "UK". Dropping it silently
+     * would leave the member with no restriction, or one that never matches.
+     */
+    protected function updateValidate(ValidationResult $result): void
+    {
+        if (!$this->owner->isChanged('AllowedLoginCountries')) {
+            return;
+        }
+
+        $countries = array_change_key_case(i18n::getData()->getCountries(), CASE_UPPER);
+        $codes = preg_split('/[\s,;]+/', (string) $this->owner->AllowedLoginCountries, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $invalid = array_filter($codes, fn (string $code): bool => !isset($countries[strtoupper($code)]));
+
+        if ($invalid) {
+            $result->addFieldError('AllowedLoginCountries', _t(
+                __CLASS__ . '.INVALID_COUNTRIES',
+                'Not a two-letter country code: {codes}. Use codes such as "NZ, AU, GB".',
+                ['codes' => implode(', ', $invalid)]
+            ));
+        }
     }
 
     protected function onBeforeWrite(): void

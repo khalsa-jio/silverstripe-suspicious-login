@@ -36,6 +36,8 @@ class SendSuspiciousLoginEmailJob extends AbstractQueuedJob
             SuspiciousLogin::singleton()->sendMemberEmail($attempt, $this->ReportLink);
         }
 
+        // The link holds the raw token, which shouldn't stay in the queue table once it is sent
+        $this->ReportLink = null;
         $this->isComplete = true;
     }
 }

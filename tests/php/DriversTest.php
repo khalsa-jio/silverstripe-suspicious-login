@@ -2,6 +2,7 @@
 
 namespace KhalsaJio\SuspiciousLogin\Tests;
 
+use KhalsaJio\SuspiciousLogin\SuspiciousLogin;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -87,5 +88,31 @@ class DriversTest extends SapphireTest
         $b->addHeader('User-Agent', 'Mozilla/5.0 Firefox/140.0');
 
         $this->assertSame($fingerprinter->fingerprint($a), $fingerprinter->fingerprint($b));
+    }
+
+    public function testFailedReputationLookupsAreNotCached(): void
+    {
+        $service = SuspiciousLogin::create();
+        $service->Cache->clear();
+        $service->IpReputationDriver = (new AbuseIpDbDriver('key'))->setHttpClient($this->client(
+            new Response(429),
+            new Response(200, [], json_encode(['data' => ['abuseConfidenceScore' => 87]])),
+        ));
+
+        $this->assertNull($service->ipReputation('1.2.3.4')->abuseScore);
+        $this->assertSame(87, $service->ipReputation('1.2.3.4')->abuseScore, 'The next lookup asks again');
+        $this->assertSame(87, $service->ipReputation('1.2.3.4')->abuseScore, 'A result is cached');
+        $service->Cache->clear();
+    }
+
+    public function testTorDriverReportsAFailedDownload(): void
+    {
+        $driver = (new TorDriver())->setHttpClient($this->client(
+            new Response(503),
+            new Response(200, [], "2.2.2.2\n"),
+        ));
+
+        $this->assertTrue($driver->check('2.2.2.2')->lookupFailed);
+        $this->assertTrue($driver->check('2.2.2.2')->isTor);
     }
 }

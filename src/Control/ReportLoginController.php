@@ -10,6 +10,7 @@ use SilverStripe\Control\Director;
 use SilverStripe\Control\Email\Email;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Core\Injector\Injector;
+use SilverStripe\Core\Validation\ValidationException;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\Security\Member;
@@ -90,13 +91,11 @@ class ReportLoginController extends Controller
         $settings = SuspiciousLogin::config()->get('on_report');
         $member = $attempt->Member();
 
-        $attempt->Reported = true;
-        $attempt->ReportTokenHash = null;
-        $attempt->write();
-
+        // Secure the account before using up the link, so the member can retry if something fails.
+        // Unrelated invalid data on the member must not prevent the lock.
         if ($minutes = (int) ($settings['lock_account_minutes'] ?? 0)) {
             $member->LockedOutUntil = date('Y-m-d H:i:s', DBDatetime::now()->getTimestamp() + $minutes * 60);
-            $member->write();
+            $member->write(skipValidation: true);
         }
 
         if (!empty($settings['revoke_remember_me_tokens'])) {
@@ -107,6 +106,10 @@ class ReportLoginController extends Controller
             LoginSession::get()->filter('MemberID', $member->ID)->removeAll();
         }
 
+        $attempt->Reported = true;
+        $attempt->ReportTokenHash = null;
+        $attempt->write();
+
         if (!empty($settings['send_password_reset']) && $member->Email) {
             $this->sendPasswordReset($member);
         }
@@ -116,9 +119,9 @@ class ReportLoginController extends Controller
 
     protected function sendPasswordReset(Member $member): void
     {
-        $token = $member->generateAutologinTokenAndStoreHash();
-
         try {
+            $token = $member->generateAutologinTokenAndStoreHash();
+
             Email::create()
                 ->setHTMLTemplate('SilverStripe\\Control\\Email\\ForgotPasswordEmail')
                 ->setData($member)
@@ -126,7 +129,7 @@ class ReportLoginController extends Controller
                 ->addData('PasswordResetLink', Security::getPasswordResetLink($member, $token))
                 ->setTo($member->Email)
                 ->send();
-        } catch (TransportExceptionInterface $e) {
+        } catch (TransportExceptionInterface | ValidationException $e) {
             Injector::inst()->get(LoggerInterface::class)->error(
                 'Could not send password reset after a reported login: ' . $e->getMessage()
             );

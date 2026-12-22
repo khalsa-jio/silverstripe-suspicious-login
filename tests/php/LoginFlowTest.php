@@ -225,7 +225,7 @@ class LoginFlowTest extends SuspiciousLoginTestCase
     public function testMemberAllowedCountriesAreNormalised(): void
     {
         $member = $this->makeMember();
-        $member->AllowedLoginCountries = 'nz au, NZ;us  invalid';
+        $member->AllowedLoginCountries = 'nz au, NZ;us ';
         $member->write();
 
         $this->assertSame('NZ, AU, US', Member::get()->byID($member->ID)->AllowedLoginCountries);

@@ -42,11 +42,11 @@ class AbuseIpDbDriver implements IpReputationDriver
                 'http_errors' => false,
             ]);
         } catch (GuzzleException) {
-            return new IpReputation();
+            return new IpReputation(lookupFailed: true);
         }
 
         if ($response->getStatusCode() !== 200) {
-            return new IpReputation();
+            return new IpReputation(lookupFailed: true);
         }
 
         $data = json_decode((string) $response->getBody(), true)['data'] ?? [];

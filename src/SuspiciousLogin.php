@@ -17,6 +17,7 @@ use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\Email\Email;
 use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\HTTPResponse_Exception;
 use SilverStripe\Control\NullHTTPRequest;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Environment;
@@ -206,19 +207,37 @@ class SuspiciousLogin
         $this->fillLocation($attempt, $preset, $request);
         $this->assess($attempt, $preset)->write();
 
-        $this->extend('onLoginAttemptRecorded', $attempt);
+        $this->runSafely(fn () => $this->extend('onLoginAttemptRecorded', $attempt), 'onLoginAttemptRecorded');
 
         if (!$attempt->isSuspicious()) {
             return $attempt;
         }
 
-        $this->extend('onSuspiciousLoginDetected', $attempt);
+        $this->runSafely(fn () => $this->extend('onSuspiciousLoginDetected', $attempt), 'onSuspiciousLoginDetected');
 
         foreach ($preset->actions($attempt->getRiskLevelEnum()) as $action) {
-            $action->execute($attempt);
+            $this->runSafely(fn () => $action->execute($attempt), $action::class);
         }
 
         return $attempt;
+    }
+
+    /**
+     * Logs a failure instead of letting it stop the steps after it, so that a mail server that is down
+     * can't keep BlockLoginAction from running. Responses, such as the one that blocks a login, pass through.
+     */
+    protected function runSafely(callable $step, string $name): void
+    {
+        try {
+            $step();
+        } catch (HTTPResponse_Exception $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            Injector::inst()->get(LoggerInterface::class)->error(
+                "Suspicious login step {$name} failed: " . $e->getMessage(),
+                ['exception' => $e]
+            );
+        }
     }
 
     /**
@@ -354,6 +373,10 @@ class SuspiciousLogin
         }
 
         $reputation = $this->IpReputationDriver->check($ip);
+
+        if ($reputation->lookupFailed) {
+            return $reputation;
+        }
 
         $this->Cache?->set(
             $key,

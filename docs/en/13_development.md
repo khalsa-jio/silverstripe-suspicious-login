@@ -13,7 +13,7 @@ composer install
 The tests use SQLite in memory, so no database server is needed:
 
 ```bash
-SS_DATABASE_CLASS=SQLite3Database SS_SQLITE_DATABASE_PATH=:memory: vendor/bin/phpunit
+SS_DATABASE_CLASS=SQLite3Database SS_SQLITE_DATABASE_PATH=:memory: SS_DATABASE_NAME=test vendor/bin/phpunit
 ```
 
 Add `SS_PHPUNIT_FLUSH=1` after adding classes or changing the database schema.

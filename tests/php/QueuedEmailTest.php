@@ -30,6 +30,11 @@ class QueuedEmailTest extends SuspiciousLoginTestCase
         $email = $this->findEmail($member->Email);
         $this->assertNotNull($email, 'The queued job sent the email');
         $this->assertStringContainsString('suspicious-login/report/' . $attempt->ID . '/', $email['Content']);
+        $this->assertStringNotContainsString(
+            'suspicious-login/report/',
+            (string) QueuedJobDescriptor::get()->byID($descriptor->ID)->SavedJobData,
+            'The link does not stay in the queue table'
+        );
     }
 
     public function testEmailIsSentDirectlyWhenQueueingIsOff(): void

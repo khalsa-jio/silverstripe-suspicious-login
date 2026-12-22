@@ -4,7 +4,9 @@ namespace KhalsaJio\SuspiciousLogin\Tests;
 
 use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
 use KhalsaJio\SuspiciousLogin\SuspiciousLogin;
+use KhalsaJio\SuspiciousLogin\Tests\Fake\FailingActionPreset;
 use KhalsaJio\SuspiciousLogin\Tests\Fake\TestPreset;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SilverStripe\Dev\FunctionalTest;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Security;
@@ -13,9 +15,19 @@ class LoginFormBlockingTest extends FunctionalTest
 {
     protected $usesDatabase = true;
 
-    public function testSuspiciousLoginThroughTheFormIsBlocked(): void
+    /** @return array<string, array{class-string}> */
+    public static function provideBlockingPresets(): array
     {
-        SuspiciousLogin::config()->set('preset', TestPreset::class);
+        return [
+            'block only' => [TestPreset::class],
+            'an action before the block fails' => [FailingActionPreset::class],
+        ];
+    }
+
+    #[DataProvider('provideBlockingPresets')]
+    public function testSuspiciousLoginThroughTheFormIsBlocked(string $preset): void
+    {
+        SuspiciousLogin::config()->set('preset', $preset);
 
         $member = Member::create(['FirstName' => 'Test', 'Email' => 'member@example.com']);
         $member->write();
