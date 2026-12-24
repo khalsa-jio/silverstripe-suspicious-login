@@ -220,12 +220,17 @@ class ChecksTest extends SuspiciousLoginTestCase
         FakeIpReputationDriver::$reputations = [
             '8.8.4.4' => new IpReputation(isTor: true),
             '8.8.8.8' => new IpReputation(abuseScore: 80),
+            '1.1.1.1' => new IpReputation(isVpn: true),
+            '1.0.0.1' => new IpReputation(isVpn: null),
         ];
 
         $this->assertTrue(IpReputationCheck::new()->evaluate($this->attempt($member, ['IPAddress' => '8.8.4.4']))->suspicious);
         $this->assertFalse(IpReputationCheck::new()->allowTor()->evaluate($this->attempt($member, ['IPAddress' => '8.8.4.4']))->suspicious);
         $this->assertTrue(IpReputationCheck::new()->evaluate($this->attempt($member, ['IPAddress' => '8.8.8.8']))->suspicious);
         $this->assertFalse(IpReputationCheck::new()->minimumAbuseScore(90)->evaluate($this->attempt($member, ['IPAddress' => '8.8.8.8']))->suspicious);
+        $this->assertTrue(IpReputationCheck::new()->evaluate($this->attempt($member, ['IPAddress' => '1.1.1.1']))->suspicious);
+        $this->assertFalse(IpReputationCheck::new()->allowVpn()->evaluate($this->attempt($member, ['IPAddress' => '1.1.1.1']))->suspicious);
+        $this->assertFalse(IpReputationCheck::new()->evaluate($this->attempt($member, ['IPAddress' => '1.0.0.1']))->suspicious, 'An unknown VPN flag is not flagged');
         $this->assertFalse(IpReputationCheck::new()->evaluate($this->attempt($member, ['IPAddress' => '10.0.0.1']))->suspicious, 'Private IPs are skipped');
     }
 }

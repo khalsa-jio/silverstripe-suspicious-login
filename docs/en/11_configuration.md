@@ -81,6 +81,7 @@ KhalsaJio\SuspiciousLogin\Control\ReportLoginController:
 | `IPINFO_TOKEN` | `IpinfoDriver` | No |
 | `MAXMIND_DATABASE_PATH` | `MaxmindDriver` | With that driver |
 | `ABUSEIPDB_KEY` | `AbuseIpDbDriver` | With that driver |
+| `VPNDETECTION_API_KEY` | `VpnDetectionDriver` | No, but its VPN flag needs it |
 | `SS_TRUSTED_PROXY_IPS` | Silverstripe core: client IP behind a proxy | Behind a proxy |
 
 ## Cache

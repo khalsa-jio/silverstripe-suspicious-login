@@ -6,7 +6,7 @@ use KhalsaJio\SuspiciousLogin\Model\SuspiciousLoginAttempt;
 use KhalsaJio\SuspiciousLogin\SuspiciousLogin;
 
 /**
- * Uses the configured IP reputation driver to flag Tor exit nodes and IPs reported for abuse.
+ * Uses the configured IP reputation driver to flag Tor exit nodes, VPNs and IPs reported for abuse.
  */
 class IpReputationCheck extends Check
 {
@@ -15,6 +15,8 @@ class IpReputationCheck extends Check
     protected int $minimumAbuseScore = 50;
 
     protected bool $flagTor = true;
+
+    protected bool $flagVpn = true;
 
     public function minimumAbuseScore(int $abuseScore): static
     {
@@ -30,6 +32,13 @@ class IpReputationCheck extends Check
         return $this;
     }
 
+    public function allowVpn(): static
+    {
+        $this->flagVpn = false;
+
+        return $this;
+    }
+
     public function evaluate(SuspiciousLoginAttempt $attempt): CheckResult
     {
         if (!$attempt->IPAddress) {
@@ -40,6 +49,10 @@ class IpReputationCheck extends Check
 
         if ($this->flagTor && $reputation->isTor) {
             return $this->flag(_t(__CLASS__ . '.TOR', 'Login from a Tor exit node'));
+        }
+
+        if ($this->flagVpn && $reputation->isVpn) {
+            return $this->flag(_t(__CLASS__ . '.VPN', 'Login from a VPN'));
         }
 
         if (($reputation->abuseScore ?? 0) >= $this->minimumAbuseScore) {

@@ -369,7 +369,7 @@ class SuspiciousLogin
         $cached = $this->Cache?->get($key);
 
         if (is_array($cached)) {
-            return new IpReputation($cached['isTor'], $cached['abuseScore']);
+            return new IpReputation($cached['isTor'], $cached['abuseScore'], isVpn: $cached['isVpn'] ?? null);
         }
 
         $reputation = $this->IpReputationDriver->check($ip);
@@ -380,7 +380,7 @@ class SuspiciousLogin
 
         $this->Cache?->set(
             $key,
-            ['isTor' => $reputation->isTor, 'abuseScore' => $reputation->abuseScore],
+            ['isTor' => $reputation->isTor, 'abuseScore' => $reputation->abuseScore, 'isVpn' => $reputation->isVpn],
             static::config()->get('ip_reputation_cache_ttl')
         );
 
