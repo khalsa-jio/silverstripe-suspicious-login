@@ -13,6 +13,7 @@ use KhalsaJio\SuspiciousLogin\Geolocation\IpinfoDriver;
 use KhalsaJio\SuspiciousLogin\Geolocation\Location;
 use KhalsaJio\SuspiciousLogin\IpReputation\AbuseIpDbDriver;
 use KhalsaJio\SuspiciousLogin\IpReputation\TorDriver;
+use KhalsaJio\SuspiciousLogin\IpReputation\VpnDetectionDriver;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Dev\SapphireTest;
@@ -69,6 +70,46 @@ class DriversTest extends SapphireTest
         ));
 
         $this->assertSame(87, $driver->check('1.2.3.4')->abuseScore);
+    }
+
+    public function testVpnDetectionDriver(): void
+    {
+        $driver = (new VpnDetectionDriver('key'))->setHttpClient($this->client(
+            new Response(200, [], json_encode(['ip' => '1.2.3.4', 'is_vpn' => true, 'is_tor' => false])),
+            new Response(200, [], json_encode(['ip' => '1.2.3.4', 'is_vpn' => false, 'is_tor' => true])),
+            new Response(200, [], json_encode(['ip' => '1.2.3.4', 'is_tor' => false])),
+            new Response(429, [], json_encode(['error' => 'quota spent'])),
+        ));
+
+        $vpn = $driver->check('1.2.3.4');
+        $this->assertTrue($vpn->isVpn);
+        $this->assertFalse($vpn->isTor);
+
+        $tor = $driver->check('1.2.3.4');
+        $this->assertFalse($tor->isVpn);
+        $this->assertTrue($tor->isTor);
+
+        $unknown = $driver->check('1.2.3.4');
+        $this->assertNull($unknown->isVpn, 'A missing VPN flag is unknown, not clean');
+        $this->assertFalse($unknown->lookupFailed);
+
+        $this->assertTrue($driver->check('1.2.3.4')->lookupFailed);
+    }
+
+    public function testVpnFlagIsCached(): void
+    {
+        $service = SuspiciousLogin::create();
+        $service->Cache->clear();
+        $service->IpReputationDriver = (new VpnDetectionDriver('key'))->setHttpClient($this->client(
+            new Response(200, [], json_encode(['is_vpn' => true, 'is_tor' => false])),
+        ));
+
+        $this->assertTrue($service->ipReputation('1.2.3.4')->isVpn);
+        $this->assertTrue($service->ipReputation('1.2.3.4')->isVpn, 'A result is cached');
+
+        $service->Cache->set('reputation' . md5('1.2.3.4'), ['isTor' => true, 'abuseScore' => null]);
+        $this->assertNull($service->ipReputation('1.2.3.4')->isVpn, 'A result cached before the VPN flag existed');
+        $service->Cache->clear();
     }
 
     public function testDistance(): void

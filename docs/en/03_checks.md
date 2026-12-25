@@ -18,7 +18,7 @@ Every check has a fluent `score()` method to change its weight.
 | `CredentialStuffingCheck` | The IP recently failed to log in to many accounts | 40 | `threshold(5)`, `withinMinutes(60)` |
 | `SuspiciousUserAgentCheck` | Missing user agent, or curl, python-requests, headless browsers and similar | 20 | `patterns([...])` |
 | `UnusualTimeCheck` | An hour of day the member never logs in at | 15 | `minimumLogins(10)`, `toleranceInHours(2)`, `timezone('Pacific/Auckland')` |
-| `IpReputationCheck` | Tor exit nodes and IPs reported for abuse | 50 | `allowTor()`, `minimumAbuseScore(50)` |
+| `IpReputationCheck` | Tor exit nodes, VPNs and IPs reported for abuse | 50 | `allowTor()`, `allowVpn()`, `minimumAbuseScore(50)` |
 
 `DefaultPreset` uses all of them except `MultipleCountriesCheck`, `UnusualTimeCheck` and `IpReputationCheck`.
 

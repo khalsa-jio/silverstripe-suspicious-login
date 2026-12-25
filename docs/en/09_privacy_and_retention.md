@@ -36,7 +36,7 @@ These stay readable so checks can compare them and admins can investigate a logi
 
 The default `IpinfoDriver` sends login IP addresses to ipinfo.io. If that isn't acceptable, use `MaxmindDriver` with a local database, `CloudflareDriver` if you're already behind Cloudflare, or `NullDriver`. See [Drivers](07_drivers.md#geolocation). Check your privacy policy covers whichever you choose.
 
-`AbuseIpDbDriver` sends IP addresses to AbuseIPDB, and `TorDriver` downloads a public list without sending anything.
+`AbuseIpDbDriver` sends IP addresses to AbuseIPDB, `VpnDetectionDriver` sends them to VPNDetection ([terms](https://vpndetection.io/terms?utm_source=github&utm_medium=referral&utm_campaign=integration-silverstripe-suspicious-login), [privacy](https://vpndetection.io/privacy?utm_source=github&utm_medium=referral&utm_campaign=integration-silverstripe-suspicious-login)), and `TorDriver` downloads a public list without sending anything.
 
 ## Retention
 

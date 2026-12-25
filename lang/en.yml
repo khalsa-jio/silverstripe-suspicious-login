@@ -19,6 +19,7 @@ en:
   KhalsaJio\SuspiciousLogin\Checks\IpReputationCheck:
     ABUSE: 'Login from an IP address reported for abuse (score {score})'
     TOR: 'Login from a Tor exit node'
+    VPN: 'Login from a VPN'
   KhalsaJio\SuspiciousLogin\Checks\MultipleCountriesCheck:
     REASON: 'Logins from multiple countries in the last {minutes} minutes'
   KhalsaJio\SuspiciousLogin\Checks\NewCountryCheck:

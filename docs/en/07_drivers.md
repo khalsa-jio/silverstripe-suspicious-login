@@ -40,6 +40,9 @@ SilverStripe\Core\Injector\Injector:
 | `NullDriver` (default) | Nothing is flagged |
 | `TorDriver` | Downloads the Tor Project exit node list, cached for an hour (`TorDriver.list_cache_ttl`) |
 | `AbuseIpDbDriver` | Looks up the abuse confidence score. Needs `ABUSEIPDB_KEY` |
+| `VpnDetectionDriver` | Looks up VPNs and Tor with [VPNDetection](https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-silverstripe-suspicious-login). Set `VPNDETECTION_API_KEY` (free) for the VPN flag |
+
+`VpnDetectionDriver` leaves `isVpn` as `null` when the answer has no VPN flag, and `IpReputationCheck` doesn't flag that. iCloud Private Relay isn't counted as a VPN.
 
 Results are cached for `ip_reputation_cache_ttl` seconds (one day). Failed lookups aren't cached. In your own driver, return `new IpReputation(lookupFailed: true)` when the service can't be reached.
 
