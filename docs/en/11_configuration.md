@@ -79,6 +79,7 @@ KhalsaJio\SuspiciousLogin\Control\ReportLoginController:
 |---|---|---|
 | `SUSPICIOUS_LOGIN_HASH_KEY` | Hashing typed emails on failed logins | Recommended. See [Privacy](09_privacy_and_retention.md#typed-email-or-username) |
 | `IPINFO_TOKEN` | `IpinfoDriver` | No |
+| `IP2LOCATION_IO_API_KEY` | `Ip2locationIoDriver` | No |
 | `MAXMIND_DATABASE_PATH` | `MaxmindDriver` | With that driver |
 | `ABUSEIPDB_KEY` | `AbuseIpDbDriver` | With that driver |
 | `SS_TRUSTED_PROXY_IPS` | Silverstripe core: client IP behind a proxy | Behind a proxy |

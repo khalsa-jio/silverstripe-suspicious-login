@@ -34,7 +34,7 @@ These stay readable so checks can compare them and admins can investigate a logi
 
 ## Third parties
 
-The default `IpinfoDriver` sends login IP addresses to ipinfo.io. If that isn't acceptable, use `MaxmindDriver` with a local database, `CloudflareDriver` if you're already behind Cloudflare, or `NullDriver`. See [Drivers](07_drivers.md#geolocation). Check your privacy policy covers whichever you choose.
+The default `IpinfoDriver` sends login IP addresses to ipinfo.io. `Ip2locationIoDriver` sends them to IP2Location.io. If that isn't acceptable, use `MaxmindDriver` with a local database (a GeoLite2 City database or the IP2Location LITE DB11 MMDB), `CloudflareDriver` if you're already behind Cloudflare, or `NullDriver`. See [Drivers](07_drivers.md#geolocation). Check your privacy policy covers whichever you choose.
 
 `AbuseIpDbDriver` sends IP addresses to AbuseIPDB, and `TorDriver` downloads a public list without sending anything.
 
