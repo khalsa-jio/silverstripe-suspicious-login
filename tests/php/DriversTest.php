@@ -9,6 +9,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use KhalsaJio\SuspiciousLogin\Fingerprinters\UserAgentFingerprinter;
 use KhalsaJio\SuspiciousLogin\Geolocation\CloudflareDriver;
+use KhalsaJio\SuspiciousLogin\Geolocation\Ip2locationIoDriver;
 use KhalsaJio\SuspiciousLogin\Geolocation\IpinfoDriver;
 use KhalsaJio\SuspiciousLogin\Geolocation\Location;
 use KhalsaJio\SuspiciousLogin\IpReputation\AbuseIpDbDriver;
@@ -36,6 +37,32 @@ class DriversTest extends SapphireTest
         $this->assertSame('Auckland', $location->city);
         $this->assertEqualsWithDelta(-36.8485, $location->latitude, 0.0001);
 
+        $this->assertNull($driver->locate('1.2.3.4'), 'Rate limited responses return null');
+    }
+
+    public function testIp2locationIoDriver(): void
+    {
+        $driver = (new Ip2locationIoDriver())->setHttpClient($this->client(
+            new Response(200, [], json_encode([
+                'ip' => '1.2.3.4',
+                'country_code' => 'NZ',
+                'city_name' => 'Auckland',
+                'latitude' => -36.8485,
+                'longitude' => 174.7633,
+            ])),
+            new Response(200, [], json_encode(['ip' => '127.0.0.1', 'country_code' => null, 'city_name' => null])),
+            new Response(401, [], json_encode(['error' => ['error_code' => 10001, 'error_message' => 'Invalid API key.']])),
+            new Response(429, [], json_encode(['error' => ['error_code' => 10007, 'error_message' => 'Limit exceeded.']])),
+        ));
+
+        $location = $driver->locate('1.2.3.4');
+        $this->assertSame('NZ', $location->countryCode);
+        $this->assertSame('Auckland', $location->city);
+        $this->assertEqualsWithDelta(-36.8485, $location->latitude, 0.0001);
+        $this->assertEqualsWithDelta(174.7633, $location->longitude, 0.0001);
+
+        $this->assertNull($driver->locate('127.0.0.1'), 'An answer without a country returns null');
+        $this->assertNull($driver->locate('1.2.3.4'), 'An invalid key returns null');
         $this->assertNull($driver->locate('1.2.3.4'), 'Rate limited responses return null');
     }
 

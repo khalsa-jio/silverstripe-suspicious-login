@@ -43,7 +43,7 @@ Out of the box, every login is scored and the member is emailed about medium and
 - Per-member **allowed login countries** for teams spread across countries, with a site-wide default
 - "This wasn't me" link: locks the account, ends remembered devices and sessions, sends a password reset
 - CMS: a **Login attempts** admin and a **Login security** tab on each member
-- Geolocation with ipinfo.io, a local MaxMind database or Cloudflare headers
+- Geolocation with ipinfo.io, the IP2Location.io API, a local MaxMind database or Cloudflare headers
 - Stores little: typed emails are hashed, coordinates rounded, records deleted after 90 days
 - Optional queued emails and daily pruning with queuedjobs
 

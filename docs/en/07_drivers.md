@@ -15,7 +15,8 @@ SilverStripe\Core\Injector\Injector:
 | Driver | Notes |
 |---|---|
 | `IpinfoDriver` (default) | Sends public IPs to ipinfo.io. Works without a token within their free limits. Set `IPINFO_TOKEN` for your own account |
-| `MaxmindDriver` | Local GeoLite2 or GeoIP2 City database. No data leaves the server. Needs `composer require geoip2/geoip2` and `MAXMIND_DATABASE_PATH` |
+| `Ip2locationIoDriver` | Sends public IPs to the IP2Location.io API. Works without a key (1,000 lookups a day). Set `IP2LOCATION_IO_API_KEY` to use your own key |
+| `MaxmindDriver` | Local GeoLite2 or GeoIP2 City database. No data leaves the server. Needs `composer require geoip2/geoip2` and `MAXMIND_DATABASE_PATH`. The IP2Location LITE DB11 MMDB uses the GeoLite2 City layout and works here too |
 | `CloudflareDriver` | Reads `CF-IPCountry` and Cloudflare's visitor location headers. Only use it when all traffic goes through Cloudflare, otherwise clients can send these headers themselves |
 | `NullDriver` | No lookups. Location checks pass |
 
